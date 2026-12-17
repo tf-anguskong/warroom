@@ -25,7 +25,7 @@ server/src/
   config.ts       env-derived starting values (envDefaults) and the live `config` object
   settings.ts     Admin → Settings: field registry, DB storage, validation, Test, live apply
   setup*.ts       one-time setup/recovery links (setup-token.ts has no app imports: used by the CLI)
-  hardening.ts    same-origin check (originGuard for cookie writes, Socket.IO allowRequest), JSON error handler,
+  hardening.ts    same-origin check (csrfOriginGuard for cookie writes, Socket.IO allowRequest), JSON error handler,
                   404s for unknown API paths, graceful shutdown (SIGTERM closes sockets, then the DB)
   db.ts           node:sqlite schema + additive migrations, `q` helpers, `tx`
   auth.ts         sessions (JWT cookie), OIDC (Okta, Entra), SAML (Entra), dev login, requireAuth
@@ -85,7 +85,7 @@ scripts/capture-showcase.mjs   seeds a fictional incident and regenerates docs/i
 - Development sign-in can never be on in production.
 
 **Requests from browsers.**
-- Cookie-authenticated writes go through `originGuard`: they must come from `config.publicUrl` or the request's own host. A route that must accept a cross-site POST (like SAML's ACS) goes in `CROSS_SITE_OK` in `hardening.ts`, and must not trust the session cookie.
+- Cookie-authenticated writes go through `csrfOriginGuard`: they must come from `config.publicUrl` or the request's own host. A route that must accept a cross-site POST (like SAML's ACS) goes in `CROSS_SITE_OK` in `hardening.ts`, and must not trust the session cookie.
 - `req.ip` is only as good as `config.proxyHops` (Admin → Settings); never read `X-Forwarded-For` yourself.
 - Express 5 passes errors thrown by `async` handlers to `errorHandler`; routes still use `h()` so `HttpError` becomes a JSON response.
 - Import `Request` from `http.ts`, not from `express` (Express 5 types route params as possible arrays). `defaultBody` there keeps `req.body` an object when a request has no body; a router with its own body parser needs it too.
