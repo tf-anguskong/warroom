@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { Request } from './http.js';
 import { q } from './db.js';
 import { isAdmin, type UserRow } from './users.js';
 import { currentAgent } from './agent-context.js';

@@ -53,7 +53,7 @@ Free for individuals, non-profits and small companies; larger companies need a c
 
 | Part | Tech |
 |---|---|
-| Client | React 18 + TypeScript + Vite, plain CSS (tokens in `client/src/styles.css`) |
+| Client | React 19 + TypeScript + Vite, plain CSS (tokens in `client/src/styles.css`) |
 | Server | Node 24, Express, Socket.IO, built-in `node:sqlite` |
 | Voice, video, screen share | LiveKit server + `livekit-client` (simulcast, adaptive stream); `livekit-server-sdk` for tokens and moderator mute / camera off / remove |
 | Auth | `openid-client` (OIDC + PKCE), `@node-saml/node-saml` (SAML), signed session cookie, SCIM bearer token |

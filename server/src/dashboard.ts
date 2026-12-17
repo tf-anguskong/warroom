@@ -1,4 +1,5 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from './http.js';
 import { config } from './config.js';
 import { q } from './db.js';
 import { getUser, type UserRow } from './users.js';

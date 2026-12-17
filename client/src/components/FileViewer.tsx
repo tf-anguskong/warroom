@@ -102,8 +102,9 @@ function PdfView({ file }: { file: FileItem }) {
     let alive = true;
     bytes(file)
       .then(({ data }) => {
-        // No eval, no XFA forms, no scripting: pdf.js only draws the pages.
-        task = pdfjs.getDocument({ data, isEvalSupported: false, enableXfa: false, disableAutoFetch: true });
+        // No XFA forms, no scripting: pdf.js only draws the pages. wasmUrl is where vite.config.ts
+        // puts its image decoders; without them JPEG 2000 and JBIG2 (scanned) pages come out blank.
+        task = pdfjs.getDocument({ data, enableXfa: false, disableAutoFetch: true, wasmUrl: '/pdfjs/' });
         return task.promise;
       })
       .then((d) => alive && setDoc(d))
@@ -160,7 +161,7 @@ function PdfView({ file }: { file: FileItem }) {
 }
 
 /** One page, drawn when it scrolls near the view (big PDFs stay quick). */
-function PdfPage({ doc, number, zoom, root }: { doc: pdfjs.PDFDocumentProxy; number: number; zoom: number; root: React.RefObject<HTMLDivElement> }) {
+function PdfPage({ doc, number, zoom, root }: { doc: pdfjs.PDFDocumentProxy; number: number; zoom: number; root: React.RefObject<HTMLDivElement | null> }) {
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(number <= 2);
@@ -189,9 +190,7 @@ function PdfPage({ doc, number, zoom, root }: { doc: pdfjs.PDFDocumentProxy; num
       const c = canvas.current;
       c.width = Math.floor(vp.width * dpr);
       c.height = Math.floor(vp.height * dpr);
-      const ctx = c.getContext('2d')!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      task = p.render({ canvasContext: ctx, viewport: vp });
+      task = p.render({ canvas: c, viewport: vp, transform: [dpr, 0, 0, dpr, 0, 0] });
       task.promise.catch(() => undefined);
     });
     return () => {

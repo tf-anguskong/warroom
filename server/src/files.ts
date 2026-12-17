@@ -3,7 +3,8 @@ import { closeSync, copyFileSync, createReadStream, createWriteStream, mkdirSync
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from './http.js';
 import { config } from './config.js';
 import { db, newId, now, q } from './db.js';
 import { canControl } from './permissions.js';

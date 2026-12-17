@@ -1,4 +1,5 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from '../http.js';
 import { db, newId, now, q } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { bus, getUser, isAdmin, logAdminAction, type UserRow } from '../users.js';

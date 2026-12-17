@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import express, { Router, type NextFunction, type Request, type Response } from 'express';
+import express, { Router, type NextFunction, type Response } from 'express';
+import type { Request } from './http.js';
 import { config } from './config.js';
 import { db, newId, now, q } from './db.js';
 import { getUser, isAdmin, logAdminAction, type UserRow } from './users.js';

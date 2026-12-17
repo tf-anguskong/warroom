@@ -2,7 +2,8 @@
  * SCIM 2.0 provisioning endpoint for Okta (Users + Groups/Push Groups).
  * Base URL to configure in Okta: {public address}/scim/v2   Auth: HTTP Header (Bearer token from Admin → Settings → Provisioning)
  */
-import express, { Router, type Request, type Response, type NextFunction } from 'express';
+import express, { Router, type Response, type NextFunction } from 'express';
+import { defaultBody, type Request } from './http.js';
 import { timingSafeEqual } from 'node:crypto';
 import { config } from './config.js';
 import { newId, now, q, tx } from './db.js';
@@ -194,6 +195,7 @@ const liveUser = (id: string) => {
 
 export const scimRouter = Router();
 scimRouter.use(express.json({ type: ['application/json', 'application/scim+json'], limit: '1mb' }));
+scimRouter.use(defaultBody);
 scimRouter.use(bearer);
 
 scimRouter.get('/ServiceProviderConfig', (_req, res) => {

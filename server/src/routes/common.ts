@@ -1,4 +1,5 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { Request } from '../http.js';
 import { HttpError } from '../model.js';
 
 /** Wrap a handler so its return value is sent as JSON and thrown HttpErrors become JSON errors. */
