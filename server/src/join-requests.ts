@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from './http.js';
 import { db, newId, now, q, tx } from './db.js';
 import { emailCanSend } from './email-login.js';
 import { ACCESS_HOURS, canInviteMembers, cleanScope, insertInvite, maskEmail, unverifiedMemberBlock } from './guests.js';

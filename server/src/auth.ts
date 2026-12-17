@@ -1,4 +1,5 @@
-import express, { Router, type Request, type Response, type NextFunction } from 'express';
+import express, { Router, type Response, type NextFunction } from 'express';
+import type { Request } from './http.js';
 import * as oidc from 'openid-client';
 import { SAML, ValidateInResponseTo, type Profile } from '@node-saml/node-saml';
 import { SignJWT, jwtVerify } from 'jose';

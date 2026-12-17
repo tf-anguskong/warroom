@@ -1,4 +1,5 @@
-import { Router, type Request } from 'express';
+import { Router } from 'express';
+import type { Request } from '../http.js';
 import { newId, now, q, tx } from '../db.js';
 import { emitToChannel, visibleChannelIds } from '../realtime.js';
 import { mentionsToText } from '../mentions.js';
@@ -173,45 +174,46 @@ router.get(
 );
 
 /** Copy or move a message to another channel open in the same war room (whoever runs the room). */
-router.post(
-  '/messages/:id/:action(copy|move)',
-  h((req) => {
-    const user = req.user!;
-    const action = req.params.action as 'copy' | 'move';
-    const { m, ch } = load(req.params.id);
-    const inc = roomFor(req, ch);
-    if (!moderator(user, inc)) throw new HttpError(403, `Only the Incident Commander, room admins and admins can ${action} messages to another channel`);
-    if (m.kind !== 'msg') throw new HttpError(400, `System messages can’t be ${action === 'copy' ? 'copied' : 'moved'}`);
-    if (m.deleted_at) throw new HttpError(400, 'This message was deleted');
-    const target = mustChannel(str(req.body?.channelId));
-    if (target.id === ch.id) throw new HttpError(400, 'Choose a different channel');
-    if (target.archived) throw new HttpError(400, 'That channel is archived');
-    if (!visibleChannelIds(inc).includes(target.id)) throw new HttpError(400, 'That channel isn’t open in this war room');
-    let id = m.id;
-    tx(() => {
-      if (action === 'copy') {
-        id = newId();
-        q.run(
-          `INSERT INTO messages (id, channel_id, user_id, body, kind, created_at, agent, copied_from, copied_by, copied_original_at)
-           VALUES (?, ?, ?, ?, 'msg', ?, ?, ?, ?, ?)`,
-          id, target.id, m.user_id, m.body, now(), m.agent ?? null, `#${ch.name}`, user.id, m.created_at,
-        );
-        copyAttachments(m.id, id, target.id);
-      } else {
-        q.run('UPDATE messages SET channel_id = ?, moved_from = ?, moved_by = ?, moved_at = ? WHERE id = ?', target.id, `#${ch.name}`, user.id, now(), m.id);
-        moveAttachments(m.id, target.id);
-      }
-    });
-    const msg = withName(id);
-    if (action === 'move') emitToChannel(ch.id, 'message:removed', { id: m.id, channelId: ch.id });
-    emitToChannel(target.id, 'message:new', msg);
-    addTimeline(
-      inc,
-      user.id,
-      'moderation',
-      `${user.display_name} ${action === 'copy' ? 'copied' : 'moved'} ${whose(m, user)} message from #${ch.name} to #${target.name}`,
-      { messageId: id, channelId: target.id },
-    );
-    return { message: msg };
-  }),
-);
+for (const action of ['copy', 'move'] as const) {
+  router.post(
+    `/messages/:id/${action}`,
+    h((req) => {
+      const user = req.user!;
+      const { m, ch } = load(req.params.id);
+      const inc = roomFor(req, ch);
+      if (!moderator(user, inc)) throw new HttpError(403, `Only the Incident Commander, room admins and admins can ${action} messages to another channel`);
+      if (m.kind !== 'msg') throw new HttpError(400, `System messages can’t be ${action === 'copy' ? 'copied' : 'moved'}`);
+      if (m.deleted_at) throw new HttpError(400, 'This message was deleted');
+      const target = mustChannel(str(req.body?.channelId));
+      if (target.id === ch.id) throw new HttpError(400, 'Choose a different channel');
+      if (target.archived) throw new HttpError(400, 'That channel is archived');
+      if (!visibleChannelIds(inc).includes(target.id)) throw new HttpError(400, 'That channel isn’t open in this war room');
+      let id = m.id;
+      tx(() => {
+        if (action === 'copy') {
+          id = newId();
+          q.run(
+            `INSERT INTO messages (id, channel_id, user_id, body, kind, created_at, agent, copied_from, copied_by, copied_original_at)
+             VALUES (?, ?, ?, ?, 'msg', ?, ?, ?, ?, ?)`,
+            id, target.id, m.user_id, m.body, now(), m.agent ?? null, `#${ch.name}`, user.id, m.created_at,
+          );
+          copyAttachments(m.id, id, target.id);
+        } else {
+          q.run('UPDATE messages SET channel_id = ?, moved_from = ?, moved_by = ?, moved_at = ? WHERE id = ?', target.id, `#${ch.name}`, user.id, now(), m.id);
+          moveAttachments(m.id, target.id);
+        }
+      });
+      const msg = withName(id);
+      if (action === 'move') emitToChannel(ch.id, 'message:removed', { id: m.id, channelId: ch.id });
+      emitToChannel(target.id, 'message:new', msg);
+      addTimeline(
+        inc,
+        user.id,
+        'moderation',
+        `${user.display_name} ${action === 'copy' ? 'copied' : 'moved'} ${whose(m, user)} message from #${ch.name} to #${target.name}`,
+        { messageId: id, channelId: target.id },
+      );
+      return { message: msg };
+    }),
+  );
+}

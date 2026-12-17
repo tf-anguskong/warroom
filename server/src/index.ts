@@ -15,6 +15,7 @@ import { api } from './api.js';
 import { integrationsRouter } from './integrations/index.js';
 import { closeRealtime, initRealtime } from './realtime.js';
 import { db } from './db.js';
+import { defaultBody } from './http.js';
 import { errorHandler, installShutdown, notFound, originGuard } from './hardening.js';
 import { applySettings, settingsRouter } from './settings.js';
 import { notesRouter } from './notes.js';
@@ -51,6 +52,7 @@ app.use('/scim/v2', scimRouter);
 
 app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
+app.use(defaultBody);
 // Cookie-authenticated writes must come from War Room's own pages.
 app.use(originGuard);
 // AI agents: OAuth for MCP clients and the MCP server itself (bearer tokens, no cookies).

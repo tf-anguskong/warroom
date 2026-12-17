@@ -5,7 +5,8 @@ COPY server/package.json server/
 COPY client/package.json client/
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# npm keeps a package in server/node_modules when another one needs a different version of it.
+RUN npm run build && npm prune --omit=dev && mkdir -p server/node_modules
 
 FROM node:24-alpine
 LABEL org.opencontainers.image.source=https://github.com/tf-anguskong/warroom \
@@ -17,6 +18,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/server/package.json ./server/
+COPY --from=build /app/server/node_modules ./server/node_modules
 COPY --from=build /app/server/dist ./server/dist
 COPY --from=build /app/client/dist ./client/dist
 # The license and its Required Notice travel with every copy of the image.

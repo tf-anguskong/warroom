@@ -1,4 +1,5 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from './http.js';
 import { db, newId, now, q } from './db.js';
 import { canControl } from './permissions.js';
 import { addTimeline } from './timeline.js';

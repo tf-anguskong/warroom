@@ -36,6 +36,7 @@ server/src/
   routes/         incidents.ts (snapshot, severity/status, roles, command, room admins), voice.ts, assignments.ts,
                   channels.ts (+ posting and reading messages), messages.ts (edit, delete/erase, history, copy, move),
                   timeline.ts (+ export.md), sheets.ts, admin.ts; common.ts has h() and str()
+  http.ts         the Express Request type to use in handlers, defaultBody
   model.ts        row types, HttpError, mustIncident/mustChannel/mustSheet, incidentKey, STATUS_LABEL
   permissions.ts  canControl, commanderOf, roomAdminIds, requireControl, requireAdmin
   timeline.ts     addTimeline (emits live and feeds webhooks)
@@ -86,7 +87,9 @@ scripts/capture-showcase.mjs   seeds a fictional incident and regenerates docs/i
 **Requests from browsers.**
 - Cookie-authenticated writes go through `originGuard`: they must come from `config.publicUrl` or the request's own host. A route that must accept a cross-site POST (like SAML's ACS) goes in `CROSS_SITE_OK` in `hardening.ts`, and must not trust the session cookie.
 - `req.ip` is only as good as `config.proxyHops` (Admin → Settings); never read `X-Forwarded-For` yourself.
-- Express 4 doesn't catch errors thrown by `async` handlers: wrap the body in try/catch (or call `next(err)`) so the request doesn't hang.
+- Express 5 passes errors thrown by `async` handlers to `errorHandler`; routes still use `h()` so `HttpError` becomes a JSON response.
+- Import `Request` from `http.ts`, not from `express` (Express 5 types route params as possible arrays). `defaultBody` there keeps `req.body` an object when a request has no body; a router with its own body parser needs it too.
+- Express 5 route paths can't contain regex (`:action(copy|move)`) or `:param?`; they crash at startup, which typecheck and build don't catch. Register one literal route per action.
 - CI (`.github/workflows/ci.yml`) runs typecheck, build, `npm audit --omit=dev --audit-level=high` and CodeQL.
 
 **Guests are deny-by-default.**
@@ -138,10 +141,10 @@ scripts/capture-showcase.mjs   seeds a fictional incident and regenerates docs/i
 - Uploads are raw bytes (`application/octet-stream`, real type in `X-File-Type`) so `express.json` never parses them; they stream to disk while hashing and stop at the size limit.
 - Only images recognised by magic bytes are served inline; everything else is `application/octet-stream` + `attachment`, always with `nosniff` and a sandbox CSP. Never serve uploaded content as HTML/SVG.
 - Notes only display images from `/api/files/<id>`; external images are not loaded.
-- The viewer (`components/FileViewer.tsx`, lazy-loaded) renders from raw bytes fetched with `?download`/`?preview`: pdf.js with `isEvalSupported: false`, mammoth + DOMPurify for .docx, plain text for the rest. Never hand a file to the browser to render natively, and never inject unsanitised HTML from a file.
+- The viewer (`components/FileViewer.tsx`, lazy-loaded) renders from raw bytes fetched with `?download`/`?preview`: pdf.js with XFA and scripting off (its image decoders are copied to `/pdfjs/` by `vite.config.ts`; never add its quickjs script engine), mammoth + DOMPurify for .docx, plain text for the rest. Never hand a file to the browser to render natively, and never inject unsanitised HTML from a file.
 
 **Client.**
-- React 18 + Vite, plain CSS with tokens (no UI framework). Make controls the viewer can't use visibly read-only, with a short reason, instead of hiding them.
+- React 19 + Vite, plain CSS with tokens (no UI framework). Make controls the viewer can't use visibly read-only, with a short reason, instead of hiding them.
 - Text is plain and specific: say what happened and what to do next.
 
 ## Gotchas

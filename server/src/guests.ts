@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
+import type { Request } from './http.js';
 import { RoomServiceClient } from 'livekit-server-sdk';
 import { config, smtpEnabled } from './config.js';
 import { guestCodeMail, mailStatus, sendMail } from './mail.js';

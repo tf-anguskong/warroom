@@ -144,40 +144,41 @@ router.post(
 );
 
 /** Mute someone's microphone, turn off their camera (they can turn either back on) or remove them from voice. */
-router.post(
-  '/incidents/:id/voice/:action(mute|camera|remove)',
-  h(async (req) => {
-    const inc = mustIncident(req.params.id);
-    const action = req.params.action as 'mute' | 'camera' | 'remove';
-    requireControl(req, inc.id, action === 'mute' ? 'mute people' : action === 'camera' ? 'turn off people’s cameras' : 'remove people from voice');
-    const userId = str(req.body?.userId);
-    const target = getUser(userId);
-    if (!target) throw new HttpError(404, 'user not found');
-    const { room } = voiceTarget(inc.id, userId);
-    if (!room) throw new HttpError(409, `${target.display_name} isn't in voice`);
-    const lkRoom = `warroom-${room.id}`;
-    try {
-      if (action === 'remove') {
-        await livekit().removeParticipant(lkRoom, userId);
-      } else {
-        const info = await livekit().getParticipant(lkRoom, userId);
-        const source = action === 'camera' ? TrackSource.CAMERA : TrackSource.MICROPHONE;
-        const track = info.tracks.find((t) => t.source === source && !t.muted);
-        if (!track) return { ok: true, alreadyMuted: true };
-        await livekit().mutePublishedTrack(lkRoom, userId, track.sid, true);
+for (const action of ['mute', 'camera', 'remove'] as const) {
+  router.post(
+    `/incidents/:id/voice/${action}`,
+    h(async (req) => {
+      const inc = mustIncident(req.params.id);
+      requireControl(req, inc.id, action === 'mute' ? 'mute people' : action === 'camera' ? 'turn off people’s cameras' : 'remove people from voice');
+      const userId = str(req.body?.userId);
+      const target = getUser(userId);
+      if (!target) throw new HttpError(404, 'user not found');
+      const { room } = voiceTarget(inc.id, userId);
+      if (!room) throw new HttpError(409, `${target.display_name} isn't in voice`);
+      const lkRoom = `warroom-${room.id}`;
+      try {
+        if (action === 'remove') {
+          await livekit().removeParticipant(lkRoom, userId);
+        } else {
+          const info = await livekit().getParticipant(lkRoom, userId);
+          const source = action === 'camera' ? TrackSource.CAMERA : TrackSource.MICROPHONE;
+          const track = info.tracks.find((t) => t.source === source && !t.muted);
+          if (!track) return { ok: true, alreadyMuted: true };
+          await livekit().mutePublishedTrack(lkRoom, userId, track.sid, true);
+        }
+      } catch (err) {
+        console.error(`[voice] ${action} failed`, err);
+        throw new HttpError(502, `Couldn't reach the voice server to ${action} ${target.display_name}`);
       }
-    } catch (err) {
-      console.error(`[voice] ${action} failed`, err);
-      throw new HttpError(502, `Couldn't reach the voice server to ${action} ${target.display_name}`);
-    }
-    emitToUser(userId, action === 'mute' ? 'voice:muted' : action === 'camera' ? 'voice:camera-off' : 'voice:removed', {
-      incidentId: inc.id,
-      name: room.name,
-      by: req.user!.display_name,
-    });
-    if (action === 'remove') {
-      addTimeline(inc.id, req.user!.id, 'voice', `${target.display_name} was removed from ${room.name}`);
-    }
-    return { ok: true };
-  }),
-);
+      emitToUser(userId, action === 'mute' ? 'voice:muted' : action === 'camera' ? 'voice:camera-off' : 'voice:removed', {
+        incidentId: inc.id,
+        name: room.name,
+        by: req.user!.display_name,
+      });
+      if (action === 'remove') {
+        addTimeline(inc.id, req.user!.id, 'voice', `${target.display_name} was removed from ${room.name}`);
+      }
+      return { ok: true };
+    }),
+  );
+}
